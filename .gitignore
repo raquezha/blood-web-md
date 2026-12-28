@@ -1,5 +1,4 @@
 .blood/
-package.lock
 *.o
 
 # Site-specific experimental patch is retained locally and in Obsidian.
