@@ -28,7 +28,7 @@ test "plain and unknown language preserve content" {
 
 test "README Markdown example" {
     let html = render("# Hello\n\nThis is **Blood-web**.")
-    assert html.contains("<h1>Hello</h1>")
+    assert html.contains("<h1 id=\"hello\">Hello</h1>")
     assert html.contains("<p>This is <strong>Blood-web</strong>.</p>")
 }
 

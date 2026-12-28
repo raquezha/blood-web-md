@@ -35,7 +35,7 @@ let html = content_render.render("# Hello\n\nThis is **Blood-web**.")
 Output:
 
 ```html
-<h1>Hello</h1>
+<h1 id="hello">Hello</h1>
 <p>This is <strong>Blood-web</strong>.</p>
 ```
 
