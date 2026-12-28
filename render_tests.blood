@@ -1,0 +1,53 @@
+namespace content_render
+
+test "footnote links and repeated backlinks" {
+    let html = render("One[^n] and two[^n].\n\n[^n]: A note.\n\n    More text.\n")
+    assert html.contains("id=\"user-content-fnref-n\"")
+    assert html.contains("id=\"user-content-fnref-n-2\"")
+    assert html.contains("href=\"#user-content-fnref-n-2\"")
+    assert html.contains("More text.")
+}
+test "literal inline and fenced references" {
+    let html = render("A `[^n]` and \\[^n].\n\n```text\n[^n]\n```\n\n[^n]: Note\n")
+    assert !html.contains("data-footnote-ref")
+    assert html.contains("[^n]")
+}
+test "raw HTML off by default" {
+    let html = render("<script>alert(1)</script>\n\nText[^n]\n\n[^n]: <script>alert(2)</script>")
+    assert !html.contains("<script>")
+}
+test "custom class attribute is escaped" {
+    let html = highlight_html("<pre><code class=\"language-rust\">fn hi() {}</code></pre>", "a\" onclick=\"oops")
+    assert html.contains("a&quot; onclick=&quot;oops")
+    assert !html.contains("a\" onclick=\"oops")
+}
+test "plain and unknown language preserve content" {
+    let html = render("```unknown\na & b < c\n```\n")
+    assert html.contains("a &amp; b &lt; c")
+}
+
+test "README Markdown example" {
+    let html = render("# Hello\n\nThis is **Blood-web**.")
+    assert html.contains("<h1 id=\"hello\">Hello</h1>")
+    assert html.contains("<p>This is <strong>Blood-web</strong>.</p>")
+}
+
+test "README repeated footnote example" {
+    let html = render("Blood is a general-purpose language[^blood].\nThe same note can be referenced again[^blood].\n\n[^blood]: See the Blood language documentation.")
+    assert html.contains("<sup><a href=\"#user-content-fn-blood\" id=\"user-content-fnref-blood\" data-footnote-ref aria-describedby=\"footnote-label\">1</a></sup>")
+    assert html.contains("<sup><a href=\"#user-content-fn-blood\" id=\"user-content-fnref-blood-2\" data-footnote-ref aria-describedby=\"footnote-label\">1</a></sup>")
+    assert html.contains("See the Blood language documentation.")
+    assert html.contains("href=\"#user-content-fnref-blood\"")
+    assert html.contains("href=\"#user-content-fnref-blood-2\"")
+}
+
+test "README Kotlin and custom class examples" {
+    let source = "```kotlin\nval message = \"Hello, Blood\"\n```\n"
+    let html = render(source)
+    assert html.contains("class=\"blood-code github-light\"")
+    assert html.contains("data-language=\"kotlin\"")
+    assert html.contains("style=\"color:")
+    assert html.contains("Hello, Blood")
+    let custom = highlight_html(render_footnotes(source, md.Options.plain(), false), "article-code")
+    assert custom.contains("class=\"article-code\"")
+}

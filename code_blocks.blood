@@ -1,0 +1,120 @@
+namespace content_render
+
+// Native Blood syntax lexer, not Shiki. Colors approximate the existing GitHub Light
+// theme; token boundaries need screenshot verification against the reference.
+priv fn token_color(t: syntax.Tone) -> str {
+    match t {
+        .Keyword => "#D73A49",
+        .StringLit => "#032F62",
+        .Comment => "#6A737D",
+        .Number => "#005CC5",
+        .Constant => "#005CC5",
+        .Type => "#6F42C1",
+        .Function => "#6F42C1",
+        .Operator => "#D73A49",
+        .Property => "#005CC5",
+        _ => "#24292E",
+    }
+}
+/// Highlight fenced code in Markdown-generated HTML using the GitHub Light palette.
+pub fn highlight_html(markup: str, pre_class: str) -> str {
+    let out = ""
+    let at = 0u64
+    while at < markup.len() {
+        let hit = markup.find_from("<pre><code",at) ?? markup.len()
+        out.push(markup[at..hit])
+        if hit == markup.len() { break }
+        let start = markup.find_from(">",hit+5u64) ?? markup.len()
+        let end = markup.find_from("</code></pre>",start) ?? markup.len()
+        if end == markup.len() || start >= end { out.push(markup[hit..markup.len()]); break }
+        let tag = markup[hit..start].clone()
+        let lang = if tag.contains("class=\"language-") {
+            let n = (tag.find("language-") ?? 0u64)+9u64
+            let tail = tag.find_from("\"",n) ?? tag.len()
+            tag[n..tail].clone()
+        } else { "text" }
+        let code = html.decode_entities(markup[start+1u64..end].clone())
+        if syntax.lang_from_name(lang) is .Plain && lang!="text" && lang!="plaintext" && lang!="xml" && lang!="html" && lang!="css" && lang!="yaml" && lang!="yml" && lang!="sh" && lang!="bash" && lang!="shell" {lang="plaintext"}
+        let lexer = syntax.start(lang)
+        let escaped_lang=html.escape_attr(lang)
+        let escaped_class=html.escape_attr(pre_class)
+        out.push("<pre class=\"$escaped_class\" style=\"background-color:#fff;color:#24292e; overflow-x: auto;\" tabindex=\"0\" data-language=\"$escaped_lang\"><code>")
+        let lines = code.lines()
+        let xml_tag=false
+        let xml_name=false
+        let css_decl=false
+        let css_comment=false
+        let yaml_block=false
+        for j in 0u64..lines.len() {
+            if j>0u64 { out.push("\n") }
+            let line = lines[j]
+            out.push("<span class=\"line\">")
+            if lang=="text" || lang=="plaintext" || lang.is_empty() {
+                out.push("<span>${html.escape_text(line)}</span>")
+            } else if lang=="xml" || lang=="html" {
+                out.push(highlight_xml(line,mut xml_tag,mut xml_name))
+            } else if lang=="css" {
+                out.push(highlight_css(line,mut css_decl,mut css_comment))
+            } else if lang=="bash" || lang=="sh" || lang=="shell" {
+                out.push(highlight_shell(line))
+            } else if lang=="yaml" || lang=="yml" {
+                out.push(highlight_yaml(line,mut yaml_block))
+            } else if lang=="kotlin" && line.trim().starts_with("package ") {
+                let split=(line.find("package") ?? 0u64)+7u64
+                emit_span(mut out,line,0u64,split,RED)
+                emit_span(mut out,line,split,line.len(),PURPLE)
+            } else {
+                let spans=Vec.new<syntax.Span>()
+                syntax.lex_line(mut lexer,line,mut spans)
+                for span in spans {
+                    let color=token_color(span.tone)
+                    let token=line[span.start..span.end].clone()
+                    let tail=line[span.end..line.len()].clone().trim()
+                    let before=line[0..span.start].clone().trim()
+                    let identifier=!token.is_empty() && std.text.is_ascii_alpha(token.byte(0))
+                    if lang=="swift" {
+                        let declaration=line.trim().starts_with("func ") || line.contains(" func ")
+                        if span.tone is .Function {color=if declaration{PURPLE}else{BLUE}}
+                        if span.tone is .Property {color=INK}
+                        if span.tone is .Parameter {color=if declaration{PURPLE}else{BLUE}}
+                        if span.tone is .Type {color=if before.ends_with("struct")||before.ends_with("class")||before.ends_with("enum")||before.ends_with("protocol"){PURPLE}else{BLUE}}
+                        if identifier && tail.starts_with(":") {
+                            if before.ends_with("let") || before.ends_with("var"){color=INK}
+                            else{color=if declaration{PURPLE}else{BLUE}}
+                        }
+                    }
+                    if lang=="kotlin" {
+                        if token=="true" || token=="false" || token=="null" {color=BLUE}
+                        if span.tone is .Property || span.tone is .Parameter {color=INK}
+                    }
+                    if lang=="rust" {
+                        if token==":"{color=RED}
+                        if identifier && tail.starts_with("!"){color=PURPLE}
+                        if token=="!" && !before.is_empty() && std.text.is_ascii_alnum(before.byte(before.len()-1u64)){color=PURPLE}
+                    }
+                    if lang=="typescript" || lang=="ts" || lang=="javascript" || lang=="js" || lang=="tsx" || lang=="jsx" {
+                        if token=="number" || token=="boolean" || token=="string" || token=="unknown" || token=="any" || token=="void" {color=BLUE}
+                        if token==":"{color=RED}
+                        if token=="):"{out.push(colored(")",INK));out.push(colored(":",RED));continue}
+                        if identifier && tail.starts_with(":"){color="#E36209"}
+                        if identifier && tail.starts_with("=") && line.contains("=>") && (before.ends_with("const")||before.ends_with("let")||before.ends_with("var")){color=PURPLE}
+                        if span.tone is .Property && before.ends_with("."){color=INK}
+                    }
+                    if lang=="python" || lang=="py"{
+                        if token=="int" || token=="str" || token=="float" || token=="bool" || token=="list" || token=="dict" || token=="tuple"{color=BLUE}
+                        if token=="->"{color=INK}
+                    }
+                    if lang=="sql" && (std.text.lower(token)=="true"||std.text.lower(token)=="false"||std.text.lower(token)=="null"){color=INK}
+                    if lang=="cpp" || lang=="c++" || lang=="c"{
+                        if token=="int" || token=="char" || token=="float" || token=="double" || token=="long" || token=="short" || token=="void" || token=="bool"{color=RED}
+                    }
+                    out.push(colored(token,color))
+                }
+            }
+            out.push("</span>")
+        }
+        out.push("</code></pre>")
+        at=end+13u64
+    }
+    out
+}
