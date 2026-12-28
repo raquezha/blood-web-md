@@ -18,7 +18,7 @@ The package returns article HTML; Blood-web handles the page, layout, routing, a
 
 ## Install
 
-Requires Blood 0.0.25. Once v0.1.0 is published:
+Requires Blood 0.0.25. Install the v0.1.0 prerelease:
 
 ```sh
 blood pkg add github:raquezha/blood-web-md@v0.1.0 --name content_render
@@ -125,9 +125,9 @@ See [parity-result.json](parity-result.json) for the future-content and negative
 Requires Blood 0.0.25 and Clang 16 or later.
 
 ```sh
-blood pkg lock
-blood check
-blood test
+blood pkg fetch
+blood check --frozen
+blood test --frozen
 bash scripts/test-consumer.sh
 ```
 
@@ -135,6 +135,6 @@ Use a local dependency while developing. The site-specific integration patch is 
 
 ## Status
 
-Blood packages are distributed through Git tags. For the first published release, install with `blood pkg add github:raquezha/blood-web-md@v0.1.0 --name content_render`. This tag will only be available after its release approval. See the [package guide](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/packages.md).
+Blood packages are distributed through Git tags. For the first published release, install with `blood pkg add github:raquezha/blood-web-md@v0.1.0 --name content_render`. The initial v0.1.0 tag is available as a GitHub prerelease. See the [package guide](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/packages.md).
 
-Footnotes are currently outside the official [md package's supported extensions](https://github.com/anomalyco/blood/blob/dev/pkg/md/README.md). The project reuses its renderer and syntax lexer; the local additions are intentionally bounded. MIT licensed. The API may change before 1.0. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution and release workflow.
+Footnotes are currently outside the official [md package's supported extensions](https://github.com/anomalyco/blood/blob/dev/pkg/md/README.md). The project reuses its renderer and syntax lexer; the local additions are intentionally bounded. MIT licensed. The API may change before 1.0. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution and release workflow and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
