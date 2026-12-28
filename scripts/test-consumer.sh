@@ -31,7 +31,7 @@ TEST
 (
   cd "$WORK/consumer"
   export BLOOD_PKG_ALLOW_LOCAL=1
-  blood pkg add "file://$WORK/package" --tag "$TAG"
+  blood pkg add "file://$WORK/package" --tag "$TAG" --name content_render
   blood check
   blood test
 )

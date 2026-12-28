@@ -73,6 +73,6 @@ Use a local dependency while developing. The site-specific integration patch is 
 
 ## Status
 
-Blood packages are distributed through Git tags. For the first published release, install with `blood pkg add github:raquezha/blood-web-md@v0.1.0`. This tag will only be available after its release approval. See the [package guide](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/packages.md).
+Blood packages are distributed through Git tags. For the first published release, install with `blood pkg add github:raquezha/blood-web-md@v0.1.0 --name content_render`. This tag will only be available after its release approval. See the [package guide](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/packages.md).
 
 Footnotes are currently outside the official [md package's supported extensions](https://github.com/anomalyco/blood/blob/dev/pkg/md/README.md). The project reuses its renderer and syntax lexer; the local additions are intentionally bounded. Review remaining gaps with upstream before publishing. MIT licensed. The API may change before 1.0. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution and release workflow.
