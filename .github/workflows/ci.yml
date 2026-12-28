@@ -38,7 +38,9 @@ jobs:
         run: |
           clang --version
           bash scripts/release-version.sh
-          blood pkg fetch --frozen
+          # Populate the empty runner cache from the checked-in lock. Frozen commands cannot fetch.
+          blood pkg fetch
+          git diff --exit-code -- package.lock
           blood check --frozen
           blood test --frozen
           git diff --exit-code -- package.lock

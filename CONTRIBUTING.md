@@ -7,7 +7,7 @@ This is an independent, experimental Blood package. Bug reports, small reproduct
 Use Blood 0.0.25 and Clang 16+.
 
 ```sh
-blood pkg fetch --frozen
+blood pkg fetch
 blood check --frozen
 blood test --frozen
 bash scripts/test-consumer.sh

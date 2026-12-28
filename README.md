@@ -125,7 +125,7 @@ See [parity-result.json](parity-result.json) for the future-content and negative
 Requires Blood 0.0.25 and Clang 16 or later.
 
 ```sh
-blood pkg fetch --frozen
+blood pkg fetch
 blood check --frozen
 blood test --frozen
 bash scripts/test-consumer.sh
