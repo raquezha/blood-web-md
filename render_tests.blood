@@ -1,0 +1,27 @@
+namespace content_render
+
+test "footnote links and repeated backlinks" {
+    let html = render("One[^n] and two[^n].\n\n[^n]: A note.\n\n    More text.\n")
+    assert html.contains("id=\"user-content-fnref-n\"")
+    assert html.contains("id=\"user-content-fnref-n-2\"")
+    assert html.contains("href=\"#user-content-fnref-n-2\"")
+    assert html.contains("More text.")
+}
+test "literal inline and fenced references" {
+    let html = render("A `[^n]` and \\[^n].\n\n```text\n[^n]\n```\n\n[^n]: Note\n")
+    assert !html.contains("data-footnote-ref")
+    assert html.contains("[^n]")
+}
+test "raw HTML off by default" {
+    let html = render("<script>alert(1)</script>\n\nText[^n]\n\n[^n]: <script>alert(2)</script>")
+    assert !html.contains("<script>")
+}
+test "custom class attribute is escaped" {
+    let html = highlight_html("<pre><code class=\"language-rust\">fn hi() {}</code></pre>", "a\" onclick=\"oops")
+    assert html.contains("a&quot; onclick=&quot;oops")
+    assert !html.contains("a\" onclick=\"oops")
+}
+test "plain and unknown language preserve content" {
+    let html = render("```unknown\na & b < c\n```\n")
+    assert html.contains("a &amp; b &lt; c")
+}

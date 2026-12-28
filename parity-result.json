@@ -1,0 +1,8 @@
+{
+  "named": 30,
+  "seeded": 64,
+  "additional_syntax_fixture": 1,
+  "compared_output_files": 162,
+  "identical": true,
+  "invalid_metadata_cases_rejected_by_both": 11
+}

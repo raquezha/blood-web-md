@@ -1,0 +1,185 @@
+namespace content_render
+
+// Preserve syntax which is literal in the Markdown source before the renderer
+// loses escape provenance. The temporary marker is chosen absent from the document.
+priv fn fence_info(line:str)->(u8,u64,bool) {
+    let at=0u64
+    while at<line.len() && line.byte(at)==32u8 && at<4u64 {at+=1u64}
+    if at>=line.len() || at>=4u64 {return (0u8,0u64,false)}
+    let b=line.byte(at)
+    if b!=96u8 && b!=126u8{return(0u8,0u64,false)}
+    let end=at
+    while end<line.len()&&line.byte(end)==b{end+=1u64}
+    let n=end-at
+    if n<3u64{return(0u8,0u64,false)}
+    (b,n,line[end..line.len()].trim().is_empty())
+}
+priv fn protected_source_line(line:str,marker:str)->str {
+    let out=""
+    let at=0u64
+    let ticks=0u64
+    while at<line.len() {
+        if line.byte(at)==96u8 {
+            let end=at
+            while end<line.len()&&line.byte(end)==96u8{end+=1u64}
+            let n=end-at
+            if ticks==0u64{ticks=n}else if ticks==n{ticks=0u64}
+            out.push(line[at..end]);at=end;continue
+        }
+        if ticks==0u64 && line.byte(at)==92u8 && at+1u64<line.len(){
+            if line[at..line.len()].starts_with("\\[^"){out.push(marker);at+=3u64;continue}
+            let end=at+1u64+std.text.decode_char(line,at+1u64).len
+            out.push(line[at..end]);at=end;continue
+        }
+        let end=at+std.text.decode_char(line,at).len
+        out.push(line[at..end]);at=end
+    }
+    out
+}
+priv fn html_block_start(line:str)->bool {
+    let t=line.trim()
+    for name in ["div","figure","aside","table","section","article","blockquote","details","script","style","pre","ul","ol","li","p","svg","h1","h2","h3","h4","h5","h6"] {
+        if t.starts_with("<$name ")||t.starts_with("<$name>"){return true}
+    }
+    false
+}
+
+// The upstream Markdown renderer does not yet implement GFM footnotes. This adapter
+// handles footnote definitions, indented continuation paragraphs and repeated references.
+/// Render Markdown with footnotes. Raw HTML is disabled unless explicitly enabled.
+pub fn render_footnotes(src: str, opts: md.Options, site_compat: bool) -> str {
+    let body = ""
+    let defs = Map.new<str,str>()
+    let fence_byte=0u8
+    let fence_len=0u64
+    let raw_block=false
+    let marker="BLOODLITERALFOOTNOTEPLACEHOLDER"
+    while src.contains(marker){marker.push("X")}
+    let active_note=""
+    for line in src.lines() {
+        if !active_note.is_empty() {
+            if line.trim().is_empty() {
+                let note=defs.lookup(active_note) ?? ""
+                note.push("\n");defs.insert(active_note.clone(),note);continue
+            }
+            if line.starts_with("    ") || line.starts_with("\t") {
+                let indent=if line.starts_with("    ") {4u64}else{1u64}
+                let note=defs.lookup(active_note) ?? ""
+                note.push("\n");note.push(line[indent..line.len()]);defs.insert(active_note.clone(),note);continue
+            }
+            active_note=""
+        }
+        let (fb,fl,tail)=fence_info(line)
+        if fence_len>0u64 {
+            body.push(line);body.push("\n")
+            if fb==fence_byte && fl>=fence_len && tail {fence_len=0u64}
+            continue
+        }
+        if fb!=0u8 {fence_byte=fb;fence_len=fl;body.push(line);if tail && site_compat {body.push("plaintext")};body.push("\n");continue}
+        if raw_block && line.trim().is_empty(){raw_block=false}
+        if html_block_start(line){raw_block=true}
+        if raw_block {
+            let literal = line.replace("[^",marker)
+            body.push(if site_compat {mark_raw_headings(literal)} else {literal})
+            body.push("\n");continue
+        }
+        if line.starts_with("[^") && line.contains("]: ") {
+            let cut = line.find("]: ") ?? 0u64
+            if cut > 2u64 {
+                active_note=std.text.lower(line[2..cut].clone())
+                if !defs.contains(active_note) {defs.insert(active_note.clone(),line[cut+3u64..line.len()].clone())}
+                else {active_note=""}
+                continue
+            }
+        }
+        body.push(protected_source_line(line,marker))
+        body.push("\n")
+    }
+    let rendered = md.to_html_with(body,opts)
+    if site_compat {
+        rendered = rendered
+            .replace("<ul>\n<li><input type=\"checkbox\"", "<ul class=\"contains-task-list\">\n<li><input type=\"checkbox\"")
+            .replace("<li><input type=\"checkbox\"", "<li class=\"task-list-item\"><input type=\"checkbox\"")
+    }
+    let out = ""
+    let order = Vec.new<str>()
+    let counts = Map.new<str,u64>()
+    let at = 0u64
+    while at < rendered.len() {
+        let hit = rendered.find_from("[^",at) ?? rendered.len()
+        let tag_at=rendered.find_from("<",at) ?? rendered.len()
+        if tag_at<hit {
+            out.push(rendered[at..tag_at])
+            let tag_end=rendered.find_from(">",tag_at+1u64) ?? rendered.len()
+            if tag_end==rendered.len(){out.push(rendered[tag_at..tag_end]);break}
+            let tag=rendered[tag_at..tag_end+1u64].clone()
+            let stop=tag_end+1u64
+            for name in ["pre","code","script","style"] {
+                if tag.starts_with("<$name ")||tag=="<$name>" {
+                    let close="</$name>"
+                    let close_at=rendered.find_from(close,stop) ?? rendered.len()
+                    if close_at<rendered.len(){stop=close_at+close.len()}else{stop=rendered.len()}
+                    break
+                }
+            }
+            out.push(rendered[tag_at..stop]);at=stop;continue
+        }
+        out.push(rendered[at..hit])
+        if hit == rendered.len() { break }
+        let end = rendered.find_from("]",hit+2u64) ?? rendered.len()
+        if end == rendered.len() { out.push(rendered[hit..end]); break }
+        let id = std.text.lower(rendered[hit+2u64..end].clone())
+        if defs.contains(id) {
+            if !counts.contains(id) { order.push(id.clone()) }
+            let n = (counts.lookup(id) ?? 0u64)+1u64
+            counts.insert(id.clone(),n)
+            let rank = 0u64
+            for j in 0u64..order.len() { if order[j] == id { rank = j+1u64; break } }
+            let ref_suffix = if n > 1u64 { "-$n" } else { "" }
+            let safe_id = html.escape_attr(id)
+            out.push("<sup><a href=\"#user-content-fn-$safe_id\" id=\"user-content-fnref-$safe_id$ref_suffix\" data-footnote-ref aria-describedby=\"footnote-label\">$rank</a></sup>")
+        } else {
+            out.push(rendered[hit..end+1u64])
+        }
+        at = end+1u64
+    }
+    if !order.is_empty() {
+        out.push("<section data-footnotes class=\"footnotes\"><h2 class=\"sr-only\" id=\"footnote-label\">Footnotes</h2>\n<ol>\n")
+        for id in order {
+            let text = defs.lookup(id) ?? ""
+            let note = md.to_html_with(text,opts).trim()
+            let inner = if note.starts_with("<p>") && note.ends_with("</p>") { note[3..note.len()-4u64].clone() } else { note.clone() }
+            let rank = 0u64
+            for j in 0u64..order.len() { if order[j] == id { rank = j+1u64; break } }
+            let safe = html.escape_attr(id)
+            out.push("<li id=\"user-content-fn-$safe\">\n<p>$inner")
+            let count = counts.lookup(id) ?? 1u64
+            for n in 1u64..count+1u64 {
+                let suffix = if n > 1u64 { "-$n" } else { "" }
+                let label = if n > 1u64 { "$rank-$n" } else { "$rank" }
+                let arrow = if n > 1u64 { "↩<sup>$n</sup>" } else { "↩" }
+                out.push(" <a href=\"#user-content-fnref-$safe$suffix\" data-footnote-backref=\"\" aria-label=\"Back to reference $label\" class=\"data-footnote-backref\">$arrow</a>")
+            }
+            out.push("</p>\n</li>\n")
+        }
+        out.push("</ol>\n</section>")
+    }
+    out.replace(marker,"[^")
+}
+
+
+// A raw HTML heading is not a Markdown heading and must keep its supplied id.
+// A temporary marker stops normalization and TOC extraction; article rendering
+// removes it before writing HTML.
+priv fn mark_raw_headings(line:str)->str {
+    let out=""
+    let at=0u64
+    while at<line.len(){
+        let hit=line.find_from("<h",at) ?? line.len()
+        out.push(line[at..hit]);if hit==line.len(){break}
+        if hit+3u64<line.len() && line.byte(hit+2u64)>=49u8 && line.byte(hit+2u64)<=54u8 && (line.byte(hit+3u64)==32u8||line.byte(hit+3u64)==62u8){
+            out.push(line[hit..hit+3u64]);out.push(" data-blood-raw-heading=\"\"");at=hit+3u64
+        }else{out.push("<h");at=hit+2u64}
+    }
+    out
+}

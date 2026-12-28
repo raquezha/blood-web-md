@@ -1,0 +1,7 @@
+namespace content_render
+
+/// Render author-controlled Markdown with the default safe HTML option and native code highlighting.
+/// This is not a general HTML sanitizer.
+pub fn render(src: str) -> str {
+    highlight_html(render_footnotes(src, md.Options.plain(), false), "blood-code github-light")
+}
