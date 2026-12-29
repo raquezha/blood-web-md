@@ -18,11 +18,13 @@ The package returns article HTML; Blood-web handles the page, layout, routing, a
 
 ## Install
 
-Requires Blood 0.0.25. Install the v0.1.0 prerelease:
+v0.1.1 targets Blood 0.0.26. Install it once the prerelease is published:
 
 ```sh
-blood pkg add github:raquezha/blood-web-md@v0.1.0 --name content_render
+blood pkg add github:raquezha/blood-web-md@v0.1.1 --name content_render
 ```
+
+For Blood 0.0.25, use the [v0.1.0 prerelease](https://github.com/raquezha/blood-web-md/releases/tag/v0.1.0). Check [releases](https://github.com/raquezha/blood-web-md/releases) for published tags.
 
 ## Usage
 
@@ -122,7 +124,7 @@ See [parity-result.json](parity-result.json) for the future-content and negative
 
 ## Build & test
 
-Requires Blood 0.0.25 and Clang 16 or later.
+Requires Blood 0.0.26 and Clang 16 or later.
 
 ```sh
 blood pkg fetch
@@ -135,6 +137,6 @@ Use a local dependency while developing. The site-specific integration patch is 
 
 ## Status
 
-Blood packages are distributed through Git tags. For the first published release, install with `blood pkg add github:raquezha/blood-web-md@v0.1.0 --name content_render`. The initial v0.1.0 tag is available as a GitHub prerelease. See the [package guide](https://github.com/anomalyco/blood/blob/v0.0.25/docs/guide/packages.md).
+Blood packages are distributed through Git tags. See the [package guide](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). The v0.1.1 candidate updates compiler and dependency pins without changing the renderer API. The earlier measurements above remain tied to Blood 0.0.25.
 
 Footnotes are currently outside the official [md package's supported extensions](https://github.com/anomalyco/blood/blob/dev/pkg/md/README.md). The project reuses its renderer and syntax lexer; the local additions are intentionally bounded. MIT licensed. The API may change before 1.0. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution and release workflow and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
