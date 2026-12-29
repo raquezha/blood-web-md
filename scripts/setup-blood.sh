@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-VERSION=0.0.25
+VERSION=0.0.26
 ARCHIVE="blood-${VERSION}-linux-x86_64.tar.gz"
-SHA=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+SHA=48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6
 OUT="${1:?Provide an empty destination directory}"
 test "$(uname -s)" = Linux && test "$(uname -m)" = x86_64
 mkdir -p "$OUT"

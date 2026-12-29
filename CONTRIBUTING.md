@@ -4,7 +4,7 @@ This is an independent, experimental Blood package. Bug reports, small reproduct
 
 ## Development
 
-Use Blood 0.0.25 and Clang 16+.
+Use Blood 0.0.26 and Clang 16+.
 
 ```sh
 blood pkg fetch

@@ -16,7 +16,7 @@ cat > "$WORK/consumer/package.blood" <<'PKG'
 Package {
     name: "smoke"
     caps: []
-    toolchain: "0.0.25"
+    toolchain: "0.0.26"
 }
 PKG
 cat > "$WORK/consumer/smoke_tests.blood" <<'TEST'
